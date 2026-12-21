@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seminar Block Scheduler — Simple Unit II DSA (Full Month)</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <h1>Seminar Block Scheduler</h1>
+        <p class="subtitle">Simple Unit II DSA · Book for a single day, a date range, or the whole month</p>
+      </div>
+      <div class="header-actions">
+        <div class="month-picker">
+          <button type="button" id="btnPrevMonth" class="btn-icon" title="Previous month">‹</button>
+          <span id="monthLabel" class="month-label">December 2026</span>
+          <button type="button" id="btnNextMonth" class="btn-icon" title="Next month">›</button>
+        </div>
+        <button type="button" id="btnReset" class="btn-outline">Reset Demo</button>
+      </div>
+    </header>
+
+    <!-- 3 Big Summary Cards (one per Unit II data structure) -->
+    <section class="cards">
+      <div class="card border-blue">
+        <span class="badge badge-blue">Interval Tree</span>
+        <div class="big-num" id="statMonthBookings">0</div>
+        <div class="card-label">Bookings in <span id="statMonthName1">Dec</span></div>
+        <div class="card-note" id="statClashes">0 on Dec 21 · 0 clashes blocked</div>
+      </div>
+
+      <div class="card border-green">
+        <span class="badge badge-green">Segment Tree</span>
+        <div class="big-num" id="statPeople">0</div>
+        <div class="card-label">People on <span id="statSelectedDate">Dec 21</span> at <span id="statHourLabel">10:00</span></div>
+        <div class="card-note" id="statPeak">Day peak: 0 · Month peak: 0</div>
+      </div>
+
+      <div class="card border-orange">
+        <span class="badge badge-orange">Union Tree</span>
+        <div class="big-num" id="statMonthAc">0 hrs</div>
+        <div class="card-label">Power &amp; AC in <span id="statMonthName2">Dec</span></div>
+        <div class="card-note" id="statSaved">Selected day: 0 hrs · vs 0 hrs naive</div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Layout: Booking Form + Monthly Calendar -->
+    <div class="grid">
+      <!-- Left: Book a Room Form (supports single day, range, or full month!) -->
+      <section class="panel">
+        <h2>Book a Room</h2>
+        <form id="bookingForm" class="form" novalidate>
+          <label>
+            Event Name
+            <input type="text" id="inputTitle" placeholder="e.g., DSA Lecture" required />
+          </label>
+
+          <div class="row-2">
+            <label>
+              Room
+              <select id="inputRoom">
+                <option value="Room A">Room A (100 seats)</option>
+                <option value="Room B">Room B (60 seats)</option>
+                <option value="Room C">Room C (40 seats)</option>
+              </select>
+            </label>
+            <label>
+              People
+              <input type="number" id="inputPeople" min="1" max="100" value="40" required />
+              <span class="field-hint" id="capacityHint">Max: 100 seats</span>
+            </label>
+          </div>
+
+          <label>
+            Repeat / Duration
+            <select id="inputRepeat">
+              <option value="single">Single Day</option>
+              <option value="range">Custom Date Range</option>
+              <option value="weekdays">All Weekdays (Mon–Fri) in Month</option>
+              <option value="full">Every Day (Whole Month)</option>
+            </select>
+          </label>
+
+          <div class="row-2" id="dateRow">
+            <label>
+              From Day
+              <input type="number" id="inputStartDay" min="1" max="31" value="21" required />
+            </label>
+            <label id="endDayWrap">
+              To Day
+              <input type="number" id="inputEndDay" min="1" max="31" value="25" required />
+            </label>
+          </div>
+
+          <div class="row-2">
+            <label>
+              Start Hour
+              <select id="inputStart"></select>
+            </label>
+            <label>
+              End Hour
+              <select id="inputEnd"></select>
+            </label>
+          </div>
+
+          <button type="submit" class="btn-primary" id="btnSubmit">Add Booking</button>
+        </form>
+
+        <div id="message" class="message hidden"></div>
+
+        <!-- Check people at any hour (Segment Tree query) -->
+        <div class="scrubber-box">
+          <div class="scrubber-top">
+            <strong>Check People on <span id="sliderDayLabel">Dec 21</span></strong>
+            <span class="mono" id="sliderTime">10:00 – 11:00</span>
+          </div>
+          <input type="range" id="hourSlider" min="8" max="19" step="1" value="10" />
+          <div class="scrubber-ticks">
+            <span>8:00</span><span>11:00</span><span>14:00</span><span>17:00</span><span>20:00</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Full Month Calendar Grid -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Monthly Calendar</h2>
+            <p class="hint" style="margin:0;">Click any day to view its hourly timetable, headcount &amp; AC strip</p>
+          </div>
+          <button type="button" id="btnClearMonth" class="btn-danger-sm">Clear Month</button>
+        </div>
+
+        <div class="cal-weekdays">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </section>
+    </div>
+
+    <!-- Selected Day Hourly Timetable + AC Strip -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Day Timetable — <span id="timetableDateLabel">Dec 21, 2026</span></h2>
+          <p class="hint" style="margin:0;">Hours: 08:00 to 20:00 · Use <strong>×</strong> in the table below to delete a booking</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="timetable" id="timetable"></table>
+      </div>
+      <div class="ac-summary" id="acSummary"></div>
+    </section>
+
+    <!-- Selected Day Bookings List -->
+    <section class="panel">
+      <h2>Bookings on <span id="listDateLabel">Dec 21, 2026</span></h2>
+      <div class="table-wrap">
+        <table class="list-table">
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Event</th>
+              <th>Time</th>
+              <th>People</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bookingRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Simple Class-Presentation Cheat Sheet -->
+    <section class="panel notes">
+      <h2>How Each Data Structure Works (Quick Viva Guide)</h2>
+      <div class="notes-grid">
+        <div class="note-card">
+          <strong class="text-blue">1. Interval Tree — No Clashes</strong>
+          <p>Each day &amp; room has a BST sorted by <code>start</code> with <code>maxEnd</code> stored in every node. When booking a whole month, we check every day’s Interval Tree and skip any clashing day using <code>s1 &lt; e2 &amp;&amp; s2 &lt; e1</code>.</p>
+          <span class="mono">Time: O(log n) per day</span>
+        </div>
+        <div class="note-card">
+          <strong class="text-green">2. Segment Tree — People Count</strong>
+          <p>Each day has 12 hourly slots (8 AM–8 PM). Adding a booking does <code>addRange(start, end, +people)</code> with lazy propagation. Click any day on the calendar and drag the slider to query <code>getPeopleAt(hour)</code>.</p>
+          <span class="mono">Time: O(log n) per query</span>
+        </div>
+        <div class="note-card">
+          <strong class="text-orange">3. Union Tree — Power &amp; AC Hours</strong>
+          <p>Tracks <code>count</code> per hour span so overlapping rooms (9–11 and 10–12) merge into <strong>3 hrs</strong> instead of 4 hrs. The monthly report simply sums every day’s Union Tree root <code>getTotalHours()</code>.</p>
+          <span class="mono">Day query: O(1)</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./trees.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
